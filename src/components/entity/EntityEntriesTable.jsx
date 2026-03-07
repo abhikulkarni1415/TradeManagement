@@ -1,0 +1,101 @@
+import { Box, IconButton, Paper, Tooltip, Typography } from '@mui/material'
+import { DataGrid } from '@mui/x-data-grid'
+import { Trash2 } from 'lucide-react'
+import { formatCurrency } from '../../hooks/useTradeCalculations'
+
+const EntityEntriesTable = ({ rows, entityLabel, entityType, onDeleteEntry }) => {
+  const categoryHeaderName = entityType === 'transport' ? 'Category' : 'Entry Type'
+
+  const columns = [
+    {
+      field: 'date',
+      headerName: 'Date',
+      flex: 0.9,
+      minWidth: 110,
+    },
+    {
+      field: 'entityName',
+      headerName: `${entityLabel} Name`,
+      flex: 1,
+      minWidth: 150,
+    },
+    {
+      field: 'description',
+      headerName: 'Description',
+      flex: 1.1,
+      minWidth: 180,
+    },
+    {
+      field: 'category',
+      headerName: categoryHeaderName,
+      flex: 0.8,
+      minWidth: 130,
+    },
+    {
+      field: 'amount',
+      headerName: 'Amount (₹)',
+      flex: 0.8,
+      minWidth: 110,
+      align: 'right',
+      headerAlign: 'right',
+      renderCell: ({ value }) => formatCurrency(value),
+    },
+    {
+      field: 'balanceAfter',
+      headerName: 'Updated Balance (₹)',
+      flex: 1,
+      minWidth: 150,
+      align: 'right',
+      headerAlign: 'right',
+      renderCell: ({ value }) => formatCurrency(value),
+    },
+    {
+      field: 'actions',
+      headerName: 'Actions',
+      flex: 0.7,
+      minWidth: 90,
+      sortable: false,
+      filterable: false,
+      align: 'center',
+      headerAlign: 'center',
+      renderCell: ({ row }) => (
+        <Tooltip title="Delete Entry">
+          <IconButton
+            color="error"
+            size="small"
+            onClick={() => onDeleteEntry(row.entityId, row.entryId)}
+          >
+            <Trash2 size={16} />
+          </IconButton>
+        </Tooltip>
+      ),
+    },
+  ]
+
+  return (
+    <Paper sx={{ p: 2.2 }}>
+      <Typography variant="subtitle1" sx={{ mb: 1.2, fontWeight: 700 }}>
+        {entityLabel} Work Entries
+      </Typography>
+
+      <Box sx={{ height: 460, width: '100%' }}>
+        <DataGrid
+          rows={rows}
+          columns={columns}
+          disableRowSelectionOnClick
+          pageSizeOptions={[5, 10, 20, 50]}
+          initialState={{
+            pagination: {
+              paginationModel: {
+                page: 0,
+                pageSize: 10,
+              },
+            },
+          }}
+        />
+      </Box>
+    </Paper>
+  )
+}
+
+export default EntityEntriesTable

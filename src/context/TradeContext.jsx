@@ -1,0 +1,389 @@
+import { useEffect, useMemo, useState } from 'react'
+import {
+  calculateCurrentBalance,
+  calculateRemaining,
+  calculateTotalCost,
+  recalculateEntriesWithBalance,
+  toNumber,
+} from '../hooks/useTradeCalculations'
+import { useAuth } from './authContextCore'
+import { TradeContext } from './tradeContextCore'
+const STORAGE_KEY = 'trade-management-dashboard-v1'
+
+const ENTITY_KEY_MAP = {
+  jcb: 'jcbEntities',
+  transport: 'transportEntities',
+}
+
+const TRANSPORT_MISC_PATTERN = /\b(fastag|rto)\b/i
+
+const getEntryCategory = (entityType, entry = {}) => {
+  const description = entry.description?.trim() ?? ''
+  const normalizedCategory = entry.category?.trim() ?? ''
+
+  if (entityType === 'transport' && TRANSPORT_MISC_PATTERN.test(description)) {
+    return 'Miscellaneous'
+  }
+
+  if (!normalizedCategory) {
+    return 'Work'
+  }
+
+  if (normalizedCategory.toLowerCase() === 'miscellaneous') {
+    return 'Miscellaneous'
+  }
+
+  return normalizedCategory
+}
+
+const normalizeEntityEntry = (entityType, entry) => {
+  return {
+    ...entry,
+    id: entry.id ?? createId(),
+    date: entry.date,
+    description: entry.description?.trim() ?? '',
+    amount: toNumber(entry.amount),
+    category: getEntryCategory(entityType, entry),
+  }
+}
+
+const createId = () => {
+  if (typeof crypto !== 'undefined' && crypto.randomUUID) {
+    return crypto.randomUUID()
+  }
+
+  return `${Date.now()}-${Math.random().toString(16).slice(2)}`
+}
+
+const normalizeCompanyDeal = (deal) => {
+  const materialWeight = toNumber(deal.materialWeight)
+  const rate = toNumber(deal.rate)
+  const advancePaid = toNumber(deal.advancePaid)
+  const totalCost = calculateTotalCost(materialWeight, rate)
+  const remaining = calculateRemaining(materialWeight, rate, advancePaid)
+
+  return {
+    id: deal.id ?? createId(),
+    date: deal.date,
+    companyName: deal.companyName?.trim() ?? '',
+    materialWeight,
+    rate,
+    totalCost,
+    advancePaid,
+    remaining,
+  }
+}
+
+const normalizeEntity = (entity, entityType = 'jcb') => {
+  const initialBalance = toNumber(entity.initialBalance)
+  const normalizedEntries = (entity.entries ?? []).map((entry) =>
+    normalizeEntityEntry(entityType, entry),
+  )
+  const entries = recalculateEntriesWithBalance(initialBalance, normalizedEntries)
+
+  return {
+    id: entity.id ?? createId(),
+    name: entity.name?.trim() ?? '',
+    initialBalance,
+    entries,
+    currentBalance: calculateCurrentBalance(initialBalance, entries),
+  }
+}
+
+const normalizeState = (rawState) => {
+  const fallbackState = {
+    companyDeals: [],
+    jcbEntities: [],
+    transportEntities: [],
+  }
+
+  if (!rawState || typeof rawState !== 'object') {
+    return fallbackState
+  }
+
+  return {
+    companyDeals: Array.isArray(rawState.companyDeals)
+      ? rawState.companyDeals.map(normalizeCompanyDeal)
+      : [],
+    jcbEntities: Array.isArray(rawState.jcbEntities)
+      ? rawState.jcbEntities.map((entity) => normalizeEntity(entity, 'jcb'))
+      : [],
+    transportEntities: Array.isArray(rawState.transportEntities)
+      ? rawState.transportEntities.map((entity) => normalizeEntity(entity, 'transport'))
+      : [],
+  }
+}
+
+const getDesktopAPI = () => {
+  if (typeof window === 'undefined') {
+    return null
+  }
+
+  return window.desktopAPI ?? null
+}
+
+const getBrowserStoredState = () => {
+  if (typeof window === 'undefined') {
+    return normalizeState(null)
+  }
+
+  try {
+    const savedData = window.localStorage.getItem(STORAGE_KEY)
+    if (!savedData) {
+      return normalizeState(null)
+    }
+
+    return normalizeState(JSON.parse(savedData))
+  } catch {
+    return normalizeState(null)
+  }
+}
+
+const getEntityKey = (entityType) => {
+  return ENTITY_KEY_MAP[entityType]
+}
+
+export const TradeProvider = ({ children }) => {
+  const { isAuthenticated, isCheckingSession } = useAuth()
+  const [state, setState] = useState(() => normalizeState(null))
+  const [isStateHydrated, setIsStateHydrated] = useState(false)
+
+  useEffect(() => {
+    let isUnmounted = false
+
+    const hydrateState = async () => {
+      const desktopAPI = getDesktopAPI()
+
+      if (desktopAPI) {
+        if (isCheckingSession) {
+          return
+        }
+
+        if (!isAuthenticated) {
+          if (!isUnmounted) {
+            setState(normalizeState(null))
+            setIsStateHydrated(false)
+          }
+
+          return
+        }
+
+        try {
+          const persistedState = await desktopAPI.readTradeState()
+
+          if (!isUnmounted) {
+            setState(normalizeState(persistedState))
+            setIsStateHydrated(true)
+          }
+        } catch {
+          if (!isUnmounted) {
+            setState(normalizeState(null))
+            setIsStateHydrated(true)
+          }
+        }
+
+        return
+      }
+
+      if (!isUnmounted) {
+        setState(getBrowserStoredState())
+        setIsStateHydrated(true)
+      }
+    }
+
+    hydrateState()
+
+    return () => {
+      isUnmounted = true
+    }
+  }, [isAuthenticated, isCheckingSession])
+
+  useEffect(() => {
+    if (!isStateHydrated) return
+
+    const nextPersistedState = {
+      companyDeals: state.companyDeals,
+      jcbEntities: state.jcbEntities,
+      transportEntities: state.transportEntities,
+    }
+
+    const desktopAPI = getDesktopAPI()
+    if (desktopAPI) {
+      if (!isAuthenticated) {
+        return
+      }
+
+      desktopAPI.writeTradeState(nextPersistedState).catch(() => {
+        // Keep UI responsive even if file write fails.
+      })
+      return
+    }
+
+    if (typeof window === 'undefined') return
+
+    window.localStorage.setItem(
+      STORAGE_KEY,
+      JSON.stringify(nextPersistedState),
+    )
+  }, [isAuthenticated, isStateHydrated, state])
+
+  const addCompanyDeal = (deal) => {
+    setState((previousState) => {
+      return {
+        ...previousState,
+        companyDeals: [normalizeCompanyDeal(deal), ...previousState.companyDeals],
+      }
+    })
+  }
+
+  const updateCompanyDeal = (dealId, updatedDeal) => {
+    setState((previousState) => {
+      return {
+        ...previousState,
+        companyDeals: previousState.companyDeals.map((deal) => {
+          if (deal.id !== dealId) return deal
+          return normalizeCompanyDeal({ ...updatedDeal, id: dealId })
+        }),
+      }
+    })
+  }
+
+  const deleteCompanyDeal = (dealId) => {
+    setState((previousState) => {
+      return {
+        ...previousState,
+        companyDeals: previousState.companyDeals.filter((deal) => deal.id !== dealId),
+      }
+    })
+  }
+
+  const addEntity = (entityType, entityData) => {
+    const entityKey = getEntityKey(entityType)
+    if (!entityKey) return
+
+    setState((previousState) => {
+      return {
+        ...previousState,
+        [entityKey]: [
+          normalizeEntity({
+            ...entityData,
+            entries: [],
+          }, entityType),
+          ...previousState[entityKey],
+        ],
+      }
+    })
+  }
+
+  const deleteEntity = (entityType, entityId) => {
+    const entityKey = getEntityKey(entityType)
+    if (!entityKey) return
+
+    setState((previousState) => {
+      return {
+        ...previousState,
+        [entityKey]: previousState[entityKey].filter((entity) => entity.id !== entityId),
+      }
+    })
+  }
+
+  const addEntityEntry = (entityType, entityId, entryData) => {
+    const entityKey = getEntityKey(entityType)
+    if (!entityKey) return
+
+    setState((previousState) => {
+      return {
+        ...previousState,
+        [entityKey]: previousState[entityKey].map((entity) => {
+          if (entity.id !== entityId) return entity
+
+          const nextEntries = recalculateEntriesWithBalance(entity.initialBalance, [
+            ...entity.entries,
+            normalizeEntityEntry(entityType, {
+              id: createId(),
+              date: entryData.date,
+              description: entryData.description?.trim() ?? '',
+              amount: toNumber(entryData.amount),
+            }),
+          ])
+
+          return {
+            ...entity,
+            entries: nextEntries,
+            currentBalance: calculateCurrentBalance(entity.initialBalance, nextEntries),
+          }
+        }),
+      }
+    })
+  }
+
+  const deleteEntityEntry = (entityType, entityId, entryId) => {
+    const entityKey = getEntityKey(entityType)
+    if (!entityKey) return
+
+    setState((previousState) => {
+      return {
+        ...previousState,
+        [entityKey]: previousState[entityKey].map((entity) => {
+          if (entity.id !== entityId) return entity
+
+          const remainingEntries = entity.entries.filter((entry) => entry.id !== entryId)
+          const nextEntries = recalculateEntriesWithBalance(entity.initialBalance, remainingEntries)
+
+          return {
+            ...entity,
+            entries: nextEntries,
+            currentBalance: calculateCurrentBalance(entity.initialBalance, nextEntries),
+          }
+        }),
+      }
+    })
+  }
+
+  const totalOutstandingBalance = useMemo(() => {
+    const companyOutstanding = state.companyDeals.reduce((sum, deal) => {
+      return sum + toNumber(deal.remaining)
+    }, 0)
+
+    const jcbOutstanding = state.jcbEntities.reduce((sum, entity) => {
+      return sum + toNumber(entity.currentBalance)
+    }, 0)
+
+    const transportOutstanding = state.transportEntities.reduce((sum, entity) => {
+      return sum + toNumber(entity.currentBalance)
+    }, 0)
+
+    return companyOutstanding + jcbOutstanding + transportOutstanding
+  }, [state.companyDeals, state.jcbEntities, state.transportEntities])
+
+  const totalTrips = useMemo(() => {
+    return state.transportEntities.reduce((sum, entity) => {
+      return sum + entity.entries.length
+    }, 0)
+  }, [state.transportEntities])
+
+  const totalWorkEntries = useMemo(() => {
+    return (
+      state.jcbEntities.reduce((sum, entity) => sum + entity.entries.length, 0) +
+      state.transportEntities.reduce((sum, entity) => sum + entity.entries.length, 0)
+    )
+  }, [state.jcbEntities, state.transportEntities])
+
+  const contextValue = {
+    companyDeals: state.companyDeals,
+    jcbEntities: state.jcbEntities,
+    transportEntities: state.transportEntities,
+    addCompanyDeal,
+    updateCompanyDeal,
+    deleteCompanyDeal,
+    addEntity,
+    deleteEntity,
+    addEntityEntry,
+    deleteEntityEntry,
+    totalOutstandingBalance,
+    totalTrips,
+    totalWorkEntries,
+  }
+
+  return <TradeContext.Provider value={contextValue}>{children}</TradeContext.Provider>
+}
