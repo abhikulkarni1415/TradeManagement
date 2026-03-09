@@ -1,11 +1,9 @@
 import { Box, IconButton, Paper, Tooltip, Typography } from '@mui/material'
 import { DataGrid } from '@mui/x-data-grid'
 import { Trash2 } from 'lucide-react'
-import { formatCurrency } from '../../hooks/useTradeCalculations'
+import { formatCurrency, formatNumber } from '../../hooks/useTradeCalculations'
 
 const EntityEntriesTable = ({ rows, entityLabel, entityType, onDeleteEntry }) => {
-  const categoryHeaderName = entityType === 'transport' ? 'Category' : 'Entry Type'
-
   const columns = [
     {
       field: 'date',
@@ -20,22 +18,72 @@ const EntityEntriesTable = ({ rows, entityLabel, entityType, onDeleteEntry }) =>
       minWidth: 150,
     },
     {
+      field: 'vehicleNumber',
+      headerName: 'Vehicle Number',
+      flex: 1,
+      minWidth: 140,
+    },
+    {
       field: 'description',
       headerName: 'Description',
       flex: 1.1,
       minWidth: 180,
     },
     {
-      field: 'category',
-      headerName: categoryHeaderName,
+      field: 'loadingWeight',
+      headerName: 'Loading Weight',
+      flex: 0.9,
+      minWidth: 130,
+      align: 'right',
+      headerAlign: 'right',
+      renderCell: ({ value }) => formatNumber(value),
+    },
+    ...(entityType === 'transport'
+      ? [
+          {
+            field: 'unloadingWeight',
+            headerName: 'Unloading Weight',
+            flex: 0.9,
+            minWidth: 130,
+            align: 'right',
+            headerAlign: 'right',
+            renderCell: ({ value }) => formatNumber(value),
+          },
+        ]
+      : []),
+    {
+      field: 'pricePerTon',
+      headerName: 'Price Per Ton (₹)',
       flex: 0.8,
       minWidth: 130,
+      align: 'right',
+      headerAlign: 'right',
+      renderCell: ({ value }) => formatCurrency(value),
     },
+    ...(entityType === 'transport'
+      ? [
+          {
+            field: 'miscellaneousAmount',
+            headerName: 'Misc Amount (₹)',
+            flex: 0.9,
+            minWidth: 130,
+            align: 'right',
+            headerAlign: 'right',
+            renderCell: ({ value }) => formatCurrency(value),
+          },
+          {
+            field: 'miscellaneousDescription',
+            headerName: 'Misc Description',
+            flex: 1,
+            minWidth: 160,
+          },
+        ]
+      : []),
     {
       field: 'amount',
-      headerName: 'Amount (₹)',
+      headerName: 'Total Price Amount (₹)',
       flex: 0.8,
-      minWidth: 110,
+      minWidth: 150,
       align: 'right',
       headerAlign: 'right',
       renderCell: ({ value }) => formatCurrency(value),
@@ -78,8 +126,9 @@ const EntityEntriesTable = ({ rows, entityLabel, entityType, onDeleteEntry }) =>
         {entityLabel} Work Entries
       </Typography>
 
-      <Box sx={{ height: 460, width: '100%' }}>
+      <Box sx={{ height: 460, width: '100%', overflowX: 'auto' }}>
         <DataGrid
+          sx={{ minWidth: entityType === 'transport' ? 1500 : 1200 }}
           rows={rows}
           columns={columns}
           disableRowSelectionOnClick

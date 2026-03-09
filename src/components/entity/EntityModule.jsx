@@ -1,7 +1,9 @@
-import { Box, Stack } from '@mui/material'
+import { Box, Button, Stack } from '@mui/material'
+import { Download } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTrade } from '../../context/tradeContextCore'
 import { isWithinDateRange } from '../../hooks/useTradeCalculations'
+import { exportEntityEntriesToExcel } from '../../utils/excelExport'
 import FilterBar from '../common/FilterBar'
 import EntitiesBalanceTable from './EntitiesBalanceTable'
 import EntityEntriesTable from './EntityEntriesTable'
@@ -37,6 +39,13 @@ const EntityModule = ({ entityType, entityLabel }) => {
         entityName: entity.name,
         date: entry.date,
         description: entry.description,
+        vehicleNumber: entry.vehicleNumber,
+        location: entry.location,
+        loadingWeight: entry.loadingWeight,
+        unloadingWeight: entry.unloadingWeight,
+        pricePerTon: entry.pricePerTon,
+        miscellaneousAmount: entry.miscellaneousAmount,
+        miscellaneousDescription: entry.miscellaneousDescription,
         category: entry.category,
         amount: entry.amount,
         balanceAfter: entry.balanceAfter,
@@ -77,8 +86,32 @@ const EntityModule = ({ entityType, entityLabel }) => {
     deleteEntityEntry(entityType, entityId, entryId)
   }
 
+  const handleExportEntries = () => {
+    const fileName = entityType === 'transport'
+      ? 'transport-entries.xlsx'
+      : 'loading-unloading-entries.xlsx'
+
+    exportEntityEntriesToExcel(filteredEntryRows, {
+      fileName,
+      entityType,
+      entityLabel,
+    })
+  }
+
   return (
-    <Stack spacing={2.2}>
+    <Stack spacing={2.2} sx={{ minWidth: 0 }}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="flex-end" sx={{ minWidth: 0 }}>
+        <Button
+          variant="contained"
+          color="secondary"
+          startIcon={<Download size={16} />}
+          onClick={handleExportEntries}
+          disabled={filteredEntryRows.length === 0}
+        >
+          Export to Excel
+        </Button>
+      </Stack>
+
       <FilterBar
         startDate={startDate}
         endDate={endDate}
@@ -101,7 +134,12 @@ const EntityModule = ({ entityType, entityLabel }) => {
         }}
       >
         <EntityForm entityLabel={entityLabel} onSubmit={handleAddEntity} />
-        <EntityEntryForm entities={entities} entityLabel={entityLabel} onSubmit={handleAddEntry} />
+        <EntityEntryForm
+          entities={entities}
+          entityType={entityType}
+          entityLabel={entityLabel}
+          onSubmit={handleAddEntry}
+        />
       </Box>
 
       <EntitiesBalanceTable

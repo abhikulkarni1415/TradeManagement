@@ -18,10 +18,22 @@ const CompanyDealsTable = ({ rows, onEdit, onDelete }) => {
       minWidth: 160,
     },
     {
-      field: 'materialWeight',
-      headerName: 'Weight',
+      field: 'vehicleNumber',
+      headerName: 'Vehicle Number',
+      flex: 1,
+      minWidth: 140,
+    },
+    {
+      field: 'location',
+      headerName: 'Location',
+      flex: 1,
+      minWidth: 140,
+    },
+    {
+      field: 'unloadingWeight',
+      headerName: 'Unloading Weight',
       flex: 0.8,
-      minWidth: 100,
+      minWidth: 130,
       align: 'right',
       headerAlign: 'right',
       renderCell: ({ value }) => formatNumber(value),
@@ -95,8 +107,9 @@ const CompanyDealsTable = ({ rows, onEdit, onDelete }) => {
         Company Deals
       </Typography>
 
-      <Box sx={{ height: 460, width: '100%' }}>
+      <Box sx={{ height: 460, width: '100%', overflowX: 'auto' }}>
         <DataGrid
+          sx={{ minWidth: 1280 }}
           rows={rows}
           columns={columns}
           disableRowSelectionOnClick

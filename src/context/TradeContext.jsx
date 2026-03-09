@@ -42,6 +42,13 @@ const normalizeEntityEntry = (entityType, entry) => {
     id: entry.id ?? createId(),
     date: entry.date,
     description: entry.description?.trim() ?? '',
+    vehicleNumber: entry.vehicleNumber?.trim() ?? '',
+    location: entry.location?.trim() ?? '',
+    loadingWeight: toNumber(entry.loadingWeight),
+    unloadingWeight: toNumber(entry.unloadingWeight),
+    pricePerTon: toNumber(entry.pricePerTon),
+    miscellaneousAmount: toNumber(entry.miscellaneousAmount),
+    miscellaneousDescription: entry.miscellaneousDescription?.trim() ?? '',
     amount: toNumber(entry.amount),
     category: getEntryCategory(entityType, entry),
   }
@@ -56,17 +63,20 @@ const createId = () => {
 }
 
 const normalizeCompanyDeal = (deal) => {
-  const materialWeight = toNumber(deal.materialWeight)
+  const unloadingWeight = toNumber(deal.unloadingWeight ?? deal.materialWeight)
   const rate = toNumber(deal.rate)
   const advancePaid = toNumber(deal.advancePaid)
-  const totalCost = calculateTotalCost(materialWeight, rate)
-  const remaining = calculateRemaining(materialWeight, rate, advancePaid)
+  const totalCost = calculateTotalCost(unloadingWeight, rate)
+  const remaining = calculateRemaining(unloadingWeight, rate, advancePaid)
 
   return {
     id: deal.id ?? createId(),
     date: deal.date,
     companyName: deal.companyName?.trim() ?? '',
-    materialWeight,
+    unloadingWeight,
+    materialWeight: unloadingWeight,
+    location: deal.location?.trim() ?? '',
+    vehicleNumber: deal.vehicleNumber?.trim() ?? '',
     rate,
     totalCost,
     advancePaid,
@@ -301,9 +311,7 @@ export const TradeProvider = ({ children }) => {
             ...entity.entries,
             normalizeEntityEntry(entityType, {
               id: createId(),
-              date: entryData.date,
-              description: entryData.description?.trim() ?? '',
-              amount: toNumber(entryData.amount),
+              ...entryData,
             }),
           ])
 
@@ -340,21 +348,35 @@ export const TradeProvider = ({ children }) => {
     })
   }
 
-  const totalOutstandingBalance = useMemo(() => {
-    const companyOutstanding = state.companyDeals.reduce((sum, deal) => {
+  const companyOutstandingBalance = useMemo(() => {
+    return state.companyDeals.reduce((sum, deal) => {
       return sum + toNumber(deal.remaining)
     }, 0)
+  }, [state.companyDeals])
 
-    const jcbOutstanding = state.jcbEntities.reduce((sum, entity) => {
+  const loadingUnloadingOutstandingBalance = useMemo(() => {
+    return state.jcbEntities.reduce((sum, entity) => {
       return sum + toNumber(entity.currentBalance)
     }, 0)
+  }, [state.jcbEntities])
 
-    const transportOutstanding = state.transportEntities.reduce((sum, entity) => {
+  const transportOutstandingBalance = useMemo(() => {
+    return state.transportEntities.reduce((sum, entity) => {
       return sum + toNumber(entity.currentBalance)
     }, 0)
+  }, [state.transportEntities])
 
-    return companyOutstanding + jcbOutstanding + transportOutstanding
-  }, [state.companyDeals, state.jcbEntities, state.transportEntities])
+  const totalOutstandingBalance = useMemo(() => {
+    return (
+      companyOutstandingBalance +
+      loadingUnloadingOutstandingBalance +
+      transportOutstandingBalance
+    )
+  }, [
+    companyOutstandingBalance,
+    loadingUnloadingOutstandingBalance,
+    transportOutstandingBalance,
+  ])
 
   const totalTrips = useMemo(() => {
     return state.transportEntities.reduce((sum, entity) => {
@@ -362,12 +384,18 @@ export const TradeProvider = ({ children }) => {
     }, 0)
   }, [state.transportEntities])
 
+  const totalLoadingUnloadingEntries = useMemo(() => {
+    return state.jcbEntities.reduce((sum, entity) => {
+      return sum + entity.entries.length
+    }, 0)
+  }, [state.jcbEntities])
+
   const totalWorkEntries = useMemo(() => {
     return (
-      state.jcbEntities.reduce((sum, entity) => sum + entity.entries.length, 0) +
+      totalLoadingUnloadingEntries +
       state.transportEntities.reduce((sum, entity) => sum + entity.entries.length, 0)
     )
-  }, [state.jcbEntities, state.transportEntities])
+  }, [totalLoadingUnloadingEntries, state.transportEntities])
 
   const contextValue = {
     companyDeals: state.companyDeals,
@@ -380,8 +408,12 @@ export const TradeProvider = ({ children }) => {
     deleteEntity,
     addEntityEntry,
     deleteEntityEntry,
+    companyOutstandingBalance,
+    loadingUnloadingOutstandingBalance,
+    transportOutstandingBalance,
     totalOutstandingBalance,
     totalTrips,
+    totalLoadingUnloadingEntries,
     totalWorkEntries,
   }
 

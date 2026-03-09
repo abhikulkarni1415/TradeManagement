@@ -11,7 +11,9 @@ import {
 const createEmptyState = () => ({
   date: todayISO(),
   companyName: '',
-  materialWeight: '',
+  unloadingWeight: '',
+  vehicleNumber: '',
+  location: '',
   rate: '',
   advancePaid: '',
 })
@@ -24,7 +26,9 @@ const getInitialState = (editingDeal) => {
   return {
     date: editingDeal.date,
     companyName: editingDeal.companyName,
-    materialWeight: String(editingDeal.materialWeight),
+    unloadingWeight: String(editingDeal.unloadingWeight ?? editingDeal.materialWeight),
+    vehicleNumber: editingDeal.vehicleNumber ?? '',
+    location: editingDeal.location ?? '',
     rate: String(editingDeal.rate),
     advancePaid: String(editingDeal.advancePaid),
   }
@@ -35,16 +39,16 @@ const CompanyDealForm = ({ editingDeal, onSubmit, onCancelEdit }) => {
   const [errors, setErrors] = useState({})
 
   const totalCost = useMemo(() => {
-    return calculateTotalCost(formValues.materialWeight, formValues.rate)
-  }, [formValues.materialWeight, formValues.rate])
+    return calculateTotalCost(formValues.unloadingWeight, formValues.rate)
+  }, [formValues.unloadingWeight, formValues.rate])
 
   const remaining = useMemo(() => {
-    return calculateRemaining(formValues.materialWeight, formValues.rate, formValues.advancePaid)
-  }, [formValues.materialWeight, formValues.rate, formValues.advancePaid])
+    return calculateRemaining(formValues.unloadingWeight, formValues.rate, formValues.advancePaid)
+  }, [formValues.unloadingWeight, formValues.rate, formValues.advancePaid])
 
   const validateForm = () => {
     const nextErrors = {}
-    const weightValue = toNumber(formValues.materialWeight)
+    const weightValue = toNumber(formValues.unloadingWeight)
     const rateValue = toNumber(formValues.rate)
     const advanceValue = toNumber(formValues.advancePaid)
 
@@ -56,8 +60,16 @@ const CompanyDealForm = ({ editingDeal, onSubmit, onCancelEdit }) => {
       nextErrors.companyName = 'Company name is required'
     }
 
+    if (!formValues.vehicleNumber.trim()) {
+      nextErrors.vehicleNumber = 'Vehicle number is required'
+    }
+
+    if (!formValues.location.trim()) {
+      nextErrors.location = 'Location is required'
+    }
+
     if (weightValue <= 0) {
-      nextErrors.materialWeight = 'Weight must be greater than 0'
+      nextErrors.unloadingWeight = 'Unloading weight must be greater than 0'
     }
 
     if (rateValue <= 0) {
@@ -96,7 +108,7 @@ const CompanyDealForm = ({ editingDeal, onSubmit, onCancelEdit }) => {
 
     onSubmit({
       ...formValues,
-      materialWeight: toNumber(formValues.materialWeight),
+      unloadingWeight: toNumber(formValues.unloadingWeight),
       rate: toNumber(formValues.rate),
       advancePaid: toNumber(formValues.advancePaid),
       totalCost,
@@ -116,11 +128,13 @@ const CompanyDealForm = ({ editingDeal, onSubmit, onCancelEdit }) => {
         </Typography>
 
         <Stack
-          direction={{ xs: 'column', md: 'row' }}
+          direction="row"
           spacing={1.8}
           sx={{
+            flexWrap: 'wrap',
             '& > .MuiTextField-root': {
-              flex: 1,
+              flex: '1 1 220px',
+              minWidth: { xs: '100%', sm: 200 },
             },
           }}
         >
@@ -147,13 +161,13 @@ const CompanyDealForm = ({ editingDeal, onSubmit, onCancelEdit }) => {
           />
 
           <TextField
-            label="Material Weight"
-            name="materialWeight"
+            label="Unloading Weight"
+            name="unloadingWeight"
             type="number"
-            value={formValues.materialWeight}
+            value={formValues.unloadingWeight}
             onChange={handleChange}
-            error={Boolean(errors.materialWeight)}
-            helperText={errors.materialWeight}
+            error={Boolean(errors.unloadingWeight)}
+            helperText={errors.unloadingWeight}
             size="small"
           />
 
@@ -170,14 +184,36 @@ const CompanyDealForm = ({ editingDeal, onSubmit, onCancelEdit }) => {
         </Stack>
 
         <Stack
-          direction={{ xs: 'column', md: 'row' }}
+          direction="row"
           spacing={1.8}
           sx={{
+            flexWrap: 'wrap',
             '& > .MuiTextField-root': {
-              flex: 1,
+              flex: '1 1 220px',
+              minWidth: { xs: '100%', sm: 200 },
             },
           }}
         >
+          <TextField
+            label="Vehicle Number"
+            name="vehicleNumber"
+            value={formValues.vehicleNumber}
+            onChange={handleChange}
+            error={Boolean(errors.vehicleNumber)}
+            helperText={errors.vehicleNumber}
+            size="small"
+          />
+
+          <TextField
+            label="Location"
+            name="location"
+            value={formValues.location}
+            onChange={handleChange}
+            error={Boolean(errors.location)}
+            helperText={errors.location}
+            size="small"
+          />
+
           <TextField
             label="Advance Paid (₹)"
             name="advancePaid"
@@ -188,7 +224,19 @@ const CompanyDealForm = ({ editingDeal, onSubmit, onCancelEdit }) => {
             helperText={errors.advancePaid}
             size="small"
           />
+        </Stack>
 
+        <Stack
+          direction="row"
+          spacing={1.8}
+          sx={{
+            flexWrap: 'wrap',
+            '& > .MuiTextField-root': {
+              flex: '1 1 240px',
+              minWidth: { xs: '100%', sm: 220 },
+            },
+          }}
+        >
           <TextField
             label="Total Cost (₹)"
             value={totalCost.toFixed(2)}

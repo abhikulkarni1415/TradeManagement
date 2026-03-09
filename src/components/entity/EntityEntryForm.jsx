@@ -7,10 +7,15 @@ const initialForm = {
   entityId: '',
   date: todayISO(),
   description: '',
-  amount: '',
+  vehicleNumber: '',
+  loadingWeight: '',
+  unloadingWeight: '',
+  pricePerTon: '',
+  miscellaneousAmount: '',
+  miscellaneousDescription: '',
 }
 
-const EntityEntryForm = ({ entities, entityLabel, onSubmit }) => {
+const EntityEntryForm = ({ entities, entityType, entityLabel, onSubmit }) => {
   const [formValues, setFormValues] = useState(initialForm)
   const [errors, setErrors] = useState({})
 
@@ -18,13 +23,33 @@ const EntityEntryForm = ({ entities, entityLabel, onSubmit }) => {
     return entities.find((entity) => entity.id === formValues.entityId)
   }, [entities, formValues.entityId])
 
+  const baseAmount = useMemo(() => {
+    if (entityType === 'transport') {
+      return toNumber(formValues.unloadingWeight) * toNumber(formValues.pricePerTon)
+    }
+
+    return toNumber(formValues.loadingWeight) * toNumber(formValues.pricePerTon)
+  }, [entityType, formValues.loadingWeight, formValues.pricePerTon, formValues.unloadingWeight])
+
+  const totalAmount = useMemo(() => {
+    if (entityType !== 'transport') {
+      return baseAmount
+    }
+
+    return baseAmount - toNumber(formValues.miscellaneousAmount)
+  }, [baseAmount, entityType, formValues.miscellaneousAmount])
+
   const previewBalance = useMemo(() => {
     if (!selectedEntity) return 0
-    return selectedEntity.currentBalance - toNumber(formValues.amount)
-  }, [selectedEntity, formValues.amount])
+    return selectedEntity.currentBalance - totalAmount
+  }, [selectedEntity, totalAmount])
 
   const validate = () => {
     const nextErrors = {}
+    const loadingWeight = toNumber(formValues.loadingWeight)
+    const unloadingWeight = toNumber(formValues.unloadingWeight)
+    const pricePerTon = toNumber(formValues.pricePerTon)
+    const miscellaneousAmount = toNumber(formValues.miscellaneousAmount)
 
     if (!formValues.entityId) {
       nextErrors.entityId = `Select a ${entityLabel}`
@@ -38,8 +63,38 @@ const EntityEntryForm = ({ entities, entityLabel, onSubmit }) => {
       nextErrors.description = 'Description is required'
     }
 
-    if (toNumber(formValues.amount) <= 0) {
-      nextErrors.amount = 'Amount must be greater than 0'
+    if (!formValues.vehicleNumber.trim()) {
+      nextErrors.vehicleNumber = 'Vehicle number is required'
+    }
+
+    if (loadingWeight <= 0) {
+      nextErrors.loadingWeight = 'Loading weight must be greater than 0'
+    }
+
+    if (entityType === 'transport' && unloadingWeight <= 0) {
+      nextErrors.unloadingWeight = 'Unloading weight must be greater than 0'
+    }
+
+    if (pricePerTon <= 0) {
+      nextErrors.pricePerTon = 'Price per ton must be greater than 0'
+    }
+
+    if (entityType === 'transport') {
+      if (miscellaneousAmount < 0) {
+        nextErrors.miscellaneousAmount = 'Miscellaneous amount cannot be negative'
+      }
+
+      if (miscellaneousAmount > baseAmount) {
+        nextErrors.miscellaneousAmount = 'Miscellaneous amount cannot exceed total price'
+      }
+
+      if (miscellaneousAmount > 0 && !formValues.miscellaneousDescription.trim()) {
+        nextErrors.miscellaneousDescription = 'Description is required when misc amount is added'
+      }
+    }
+
+    if (totalAmount <= 0) {
+      nextErrors.totalAmount = 'Total amount must be greater than 0'
     }
 
     setErrors(nextErrors)
@@ -53,7 +108,17 @@ const EntityEntryForm = ({ entities, entityLabel, onSubmit }) => {
     onSubmit(formValues.entityId, {
       date: formValues.date,
       description: formValues.description,
-      amount: toNumber(formValues.amount),
+      vehicleNumber: formValues.vehicleNumber,
+      loadingWeight: toNumber(formValues.loadingWeight),
+      unloadingWeight: toNumber(formValues.unloadingWeight),
+      pricePerTon: toNumber(formValues.pricePerTon),
+      miscellaneousAmount: toNumber(formValues.miscellaneousAmount),
+      miscellaneousDescription: formValues.miscellaneousDescription,
+      category:
+        entityType === 'transport' && toNumber(formValues.miscellaneousAmount) > 0
+          ? 'Work + Miscellaneous'
+          : 'Work',
+      amount: totalAmount,
     })
 
     setFormValues({
@@ -110,12 +175,90 @@ const EntityEntryForm = ({ entities, entityLabel, onSubmit }) => {
         />
 
         <TextField
-          label="Amount (₹)"
+          label="Vehicle Number"
+          value={formValues.vehicleNumber}
+          onChange={(event) => setFormValues({ ...formValues, vehicleNumber: event.target.value })}
+          error={Boolean(errors.vehicleNumber)}
+          helperText={errors.vehicleNumber}
+          size="small"
+          fullWidth
+        />
+
+        <TextField
+          label="Loading Weight (ton)"
           type="number"
-          value={formValues.amount}
-          onChange={(event) => setFormValues({ ...formValues, amount: event.target.value })}
-          error={Boolean(errors.amount)}
-          helperText={errors.amount}
+          value={formValues.loadingWeight}
+          onChange={(event) => setFormValues({ ...formValues, loadingWeight: event.target.value })}
+          error={Boolean(errors.loadingWeight)}
+          helperText={errors.loadingWeight}
+          size="small"
+          fullWidth
+        />
+
+        {entityType === 'transport' ? (
+          <TextField
+            label="Unloading Weight (ton)"
+            type="number"
+            value={formValues.unloadingWeight}
+            onChange={(event) =>
+              setFormValues({ ...formValues, unloadingWeight: event.target.value })
+            }
+            error={Boolean(errors.unloadingWeight)}
+            helperText={errors.unloadingWeight}
+            size="small"
+            fullWidth
+          />
+        ) : null}
+
+        <TextField
+          label="Price Per Ton (₹)"
+          type="number"
+          value={formValues.pricePerTon}
+          onChange={(event) => setFormValues({ ...formValues, pricePerTon: event.target.value })}
+          error={Boolean(errors.pricePerTon)}
+          helperText={errors.pricePerTon}
+          size="small"
+          fullWidth
+        />
+
+        {entityType === 'transport' ? (
+          <>
+            <TextField
+              label="Miscellaneous Amount (₹)"
+              type="number"
+              value={formValues.miscellaneousAmount}
+              onChange={(event) =>
+                setFormValues({ ...formValues, miscellaneousAmount: event.target.value })
+              }
+              error={Boolean(errors.miscellaneousAmount)}
+              helperText={errors.miscellaneousAmount}
+              size="small"
+              fullWidth
+            />
+
+            <TextField
+              label="Miscellaneous Description"
+              value={formValues.miscellaneousDescription}
+              onChange={(event) =>
+                setFormValues({
+                  ...formValues,
+                  miscellaneousDescription: event.target.value,
+                })
+              }
+              error={Boolean(errors.miscellaneousDescription)}
+              helperText={errors.miscellaneousDescription}
+              size="small"
+              fullWidth
+            />
+          </>
+        ) : null}
+
+        <TextField
+          label="Total Price Amount (₹)"
+          value={formatCurrency(totalAmount)}
+          InputProps={{ readOnly: true }}
+          error={Boolean(errors.totalAmount)}
+          helperText={errors.totalAmount}
           size="small"
           fullWidth
         />

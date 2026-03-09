@@ -9,7 +9,7 @@ import {
   ListItemText,
   Typography,
 } from '@mui/material'
-import { Building2, LayoutDashboard, Truck, Wrench } from 'lucide-react'
+import { Building2, Filter, LayoutDashboard, Truck, Wrench } from 'lucide-react'
 import { useLocation, useNavigate } from 'react-router-dom'
 
 const navigationItems = [
@@ -24,14 +24,19 @@ const navigationItems = [
     icon: Building2,
   },
   {
-    label: 'JCB',
-    path: '/jcb',
+    label: 'Loading & Unloading',
+    path: '/loading-unloading',
     icon: Wrench,
   },
   {
     label: 'Transport',
     path: '/transport',
     icon: Truck,
+  },
+  {
+    label: 'Reports',
+    path: '/reports',
+    icon: Filter,
   },
 ]
 
@@ -43,7 +48,7 @@ const isItemActive = (pathname, itemPath) => {
   return pathname.startsWith(itemPath)
 }
 
-const Sidebar = ({ drawerWidth = 260 }) => {
+const Sidebar = ({ drawerWidth = 220 }) => {
   const location = useLocation()
   const navigate = useNavigate()
 
@@ -66,9 +71,9 @@ const Sidebar = ({ drawerWidth = 260 }) => {
         sx={{
           display: 'flex',
           alignItems: 'center',
-          gap: 1.5,
-          px: 2.5,
-          py: 2.5,
+          gap: 1.2,
+          px: 1.8,
+          py: 2,
         }}
       >
         <Avatar
@@ -76,8 +81,8 @@ const Sidebar = ({ drawerWidth = 260 }) => {
           alt="Twarita Enterprises logo"
           variant="rounded"
           sx={{
-            width: 40,
-            height: 40,
+            width: 36,
+            height: 36,
             borderRadius: 1.2,
             backgroundColor: 'secondary.main',
             fontWeight: 700,
@@ -86,7 +91,7 @@ const Sidebar = ({ drawerWidth = 260 }) => {
           TE
         </Avatar>
         <Box>
-          <Typography variant="subtitle1" sx={{ fontWeight: 700, lineHeight: 1.1 }}>
+          <Typography variant="subtitle2" sx={{ fontWeight: 700, lineHeight: 1.1 }}>
             Twarita Enterprises
           </Typography>
           <Typography variant="caption" sx={{ opacity: 0.8 }}>
@@ -97,7 +102,7 @@ const Sidebar = ({ drawerWidth = 260 }) => {
 
       <Divider sx={{ borderColor: 'rgba(255,255,255,0.2)' }} />
 
-      <List sx={{ px: 1.2, py: 1.2 }}>
+      <List sx={{ px: 1, py: 1 }}>
         {navigationItems.map((item) => {
           const IconComponent = item.icon
           const selected = isItemActive(location.pathname, item.path)
@@ -109,7 +114,8 @@ const Sidebar = ({ drawerWidth = 260 }) => {
               onClick={() => navigate(item.path)}
               sx={{
                 borderRadius: 1.5,
-                mb: 0.6,
+                mb: 0.5,
+                py: 0.8,
                 color: 'inherit',
                 '&.Mui-selected': {
                   backgroundColor: 'rgba(255,255,255,0.18)',
@@ -128,7 +134,7 @@ const Sidebar = ({ drawerWidth = 260 }) => {
               <ListItemText
                 primary={item.label}
                 primaryTypographyProps={{
-                  fontSize: 14,
+                  fontSize: 13.5,
                   fontWeight: selected ? 700 : 500,
                 }}
               />

@@ -8,14 +8,17 @@ import Sidebar from './Sidebar'
 const titleMap = {
   '/dashboard': 'Dashboard',
   '/company': 'Company Deals',
-  '/jcb': 'JCB Deals',
+  '/loading-unloading': 'Loading & Unloading Deals',
   '/transport': 'Transport Deals',
+  '/reports': 'Filtered Reports',
 }
 
 const resolveTitle = (pathname) => {
   if (pathname.startsWith('/company')) return titleMap['/company']
-  if (pathname.startsWith('/jcb')) return titleMap['/jcb']
+  if (pathname.startsWith('/loading-unloading')) return titleMap['/loading-unloading']
+  if (pathname.startsWith('/jcb')) return titleMap['/loading-unloading']
   if (pathname.startsWith('/transport')) return titleMap['/transport']
+  if (pathname.startsWith('/reports')) return titleMap['/reports']
   return titleMap['/dashboard']
 }
 
@@ -23,7 +26,7 @@ const AppLayout = ({ children }) => {
   const location = useLocation()
   const navigate = useNavigate()
   const { logout, username } = useAuth()
-  const drawerWidth = 260
+  const drawerWidth = 220
   const currentTitle = resolveTitle(location.pathname)
 
   const handleLogout = async () => {
@@ -41,6 +44,7 @@ const AppLayout = ({ children }) => {
           display: 'flex',
           flexDirection: 'column',
           minHeight: '100vh',
+          minWidth: 0,
         }}
       >
         <AppBar
@@ -49,9 +53,20 @@ const AppLayout = ({ children }) => {
           color="inherit"
           sx={{ borderBottom: '1px solid', borderColor: 'divider' }}
         >
-          <Toolbar sx={{ display: 'flex', justifyContent: 'space-between' }}>
+          <Toolbar
+            sx={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              gap: 1,
+            }}
+          >
             <Typography variant="h6">{currentTitle}</Typography>
-            <Stack direction="row" spacing={1.5} alignItems="center">
+            <Stack
+              direction="row"
+              spacing={1.2}
+              alignItems="center"
+              sx={{ flexWrap: 'wrap', justifyContent: 'flex-end' }}
+            >
               {username ? (
                 <Typography variant="body2" color="text.secondary">
                   {username}
@@ -75,7 +90,15 @@ const AppLayout = ({ children }) => {
           </Toolbar>
         </AppBar>
 
-        <Box component="main" sx={{ p: 3, flexGrow: 1 }}>
+        <Box
+          component="main"
+          sx={{
+            p: { xs: 1.5, sm: 2, md: 2.5 },
+            flexGrow: 1,
+            minWidth: 0,
+            overflowX: 'auto',
+          }}
+        >
           {children}
         </Box>
       </Box>

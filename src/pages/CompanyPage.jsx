@@ -55,8 +55,8 @@ const CompanyPage = () => {
   }
 
   return (
-    <Stack spacing={2.2}>
-      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="flex-end">
+    <Stack spacing={2.2} sx={{ minWidth: 0 }}>
+      <Stack direction={{ xs: 'column', sm: 'row' }} justifyContent="flex-end" sx={{ minWidth: 0 }}>
         <Button
           variant="contained"
           color="secondary"

@@ -5,7 +5,10 @@ import CompanyPage from './pages/CompanyPage'
 import DashboardPage from './pages/DashboardPage'
 import JcbPage from './pages/JcbPage'
 import LoginPage from './pages/LoginPage'
+import ReportsPage from './pages/ReportsPage'
 import TransportPage from './pages/TransportPage'
+
+const loadingUnloadingPath = '/loading-unloading'
 
 const App = () => {
   const { isAuthenticated, isCheckingSession } = useAuth()
@@ -36,8 +39,10 @@ const App = () => {
       />
       <Route path="/dashboard" element={renderProtectedPage(<DashboardPage />)} />
       <Route path="/company" element={renderProtectedPage(<CompanyPage />)} />
-      <Route path="/jcb" element={renderProtectedPage(<JcbPage />)} />
+      <Route path={loadingUnloadingPath} element={renderProtectedPage(<JcbPage />)} />
+      <Route path="/jcb" element={<Navigate replace to={loadingUnloadingPath} />} />
       <Route path="/transport" element={renderProtectedPage(<TransportPage />)} />
+      <Route path="/reports" element={renderProtectedPage(<ReportsPage />)} />
       <Route
         path="*"
         element={<Navigate replace to={isAuthenticated ? '/dashboard' : '/login'} />}

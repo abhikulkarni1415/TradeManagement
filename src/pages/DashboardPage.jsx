@@ -1,11 +1,17 @@
 import { Box } from '@mui/material'
-import { Route, Wallet } from 'lucide-react'
+import { Building2, Route, Truck, Wrench } from 'lucide-react'
 import SummaryCard from '../components/dashboard/SummaryCard'
 import { useTrade } from '../context/tradeContextCore'
 import { formatCurrency } from '../hooks/useTradeCalculations'
 
 const DashboardPage = () => {
-  const { totalOutstandingBalance, totalTrips } = useTrade()
+  const {
+    companyOutstandingBalance,
+    loadingUnloadingOutstandingBalance,
+    transportOutstandingBalance,
+    totalLoadingUnloadingEntries,
+    totalTrips,
+  } = useTrade()
 
   return (
     <Box
@@ -15,13 +21,29 @@ const DashboardPage = () => {
         gridTemplateColumns: {
           xs: '1fr',
           md: 'repeat(2, minmax(0, 1fr))',
+          xl: 'repeat(3, minmax(0, 1fr))',
         },
       }}
     >
       <SummaryCard
-        title="Total Outstanding Balance"
-        value={formatCurrency(totalOutstandingBalance)}
-        icon={Wallet}
+        title="Company Outstanding Balance"
+        value={formatCurrency(companyOutstandingBalance)}
+        icon={Building2}
+      />
+      <SummaryCard
+        title="Loading & Unloading Outstanding Balance"
+        value={formatCurrency(loadingUnloadingOutstandingBalance)}
+        icon={Wrench}
+      />
+      <SummaryCard
+        title="Transport Outstanding Balance"
+        value={formatCurrency(transportOutstandingBalance)}
+        icon={Truck}
+      />
+      <SummaryCard
+        title="Loading & Unloading Total Entries"
+        value={String(totalLoadingUnloadingEntries)}
+        icon={Wrench}
       />
 
       <SummaryCard title="Total Trips" value={String(totalTrips)} icon={Route} />
