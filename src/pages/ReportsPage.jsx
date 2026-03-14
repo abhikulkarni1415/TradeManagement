@@ -13,7 +13,8 @@ import { exportFilteredReportToExcel } from '../utils/excelExport'
 
 const moduleOptions = [
   { value: 'all', label: 'All Modules' },
-  { value: 'company', label: 'Company' },
+  { value: 'company', label: 'Industry' },
+  { value: 'customer', label: 'Customer' },
   { value: 'loading-unloading', label: 'Loading & Unloading' },
   { value: 'transport', label: 'Transport' },
 ]
@@ -35,12 +36,18 @@ const formatMoneyCell = (value) => {
 }
 
 const ReportsPage = () => {
-  const { companyDeals, jcbEntities, transportEntities } = useTrade()
+  const {
+    companyDeals,
+    customerDeals,
+    jcbEntities,
+    transportEntities,
+  } = useTrade()
 
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const [moduleFilter, setModuleFilter] = useState('all')
   const [companyFilter, setCompanyFilter] = useState('')
+  const [customerFilter, setCustomerFilter] = useState('')
   const [transportFilter, setTransportFilter] = useState('')
   const [loadingFilter, setLoadingFilter] = useState('')
   const [vehicleFilter, setVehicleFilter] = useState('')
@@ -49,6 +56,10 @@ const ReportsPage = () => {
   const companyOptions = useMemo(() => {
     return buildUniqueOptions(companyDeals.map((deal) => deal.companyName))
   }, [companyDeals])
+
+  const customerOptions = useMemo(() => {
+    return buildUniqueOptions(customerDeals.map((deal) => deal.customerName))
+  }, [customerDeals])
 
   const transportOptions = useMemo(() => {
     return buildUniqueOptions(transportEntities.map((entity) => entity.name))
@@ -60,6 +71,7 @@ const ReportsPage = () => {
 
   const vehicleOptions = useMemo(() => {
     const companyVehicles = companyDeals.map((deal) => deal.vehicleNumber)
+    const customerVehicles = customerDeals.map((deal) => deal.vehicleNumber)
 
     const loadingVehicles = jcbEntities.flatMap((entity) => {
       return entity.entries.map((entry) => entry.vehicleNumber)
@@ -69,8 +81,13 @@ const ReportsPage = () => {
       return entity.entries.map((entry) => entry.vehicleNumber)
     })
 
-    return buildUniqueOptions([...companyVehicles, ...loadingVehicles, ...transportVehicles])
-  }, [companyDeals, jcbEntities, transportEntities])
+    return buildUniqueOptions([
+      ...companyVehicles,
+      ...customerVehicles,
+      ...loadingVehicles,
+      ...transportVehicles,
+    ])
+  }, [companyDeals, customerDeals, jcbEntities, transportEntities])
 
   const combinedRows = useMemo(() => {
     const companyRows = companyDeals.map((deal) => {
@@ -78,9 +95,10 @@ const ReportsPage = () => {
         id: `company-${deal.id}`,
         date: deal.date,
         moduleKey: 'company',
-        moduleLabel: 'Company',
+        moduleLabel: 'Industry',
         name: deal.companyName,
         companyName: deal.companyName,
+        customerName: '',
         transportName: '',
         loadingName: '',
         vehicleNumber: deal.vehicleNumber,
@@ -93,6 +111,32 @@ const ReportsPage = () => {
         advancePaid: deal.advancePaid,
         remaining: deal.remaining,
         balanceAfter: 0,
+        balanceInTon: 0,
+      }
+    })
+
+    const customerRows = customerDeals.map((deal) => {
+      return {
+        id: `customer-${deal.id}`,
+        date: deal.date,
+        moduleKey: 'customer',
+        moduleLabel: 'Customer',
+        name: deal.customerName,
+        companyName: '',
+        customerName: deal.customerName,
+        transportName: '',
+        loadingName: '',
+        vehicleNumber: deal.vehicleNumber,
+        description: '',
+        location: '',
+        loadingWeight: deal.weightInTon,
+        unloadingWeight: 0,
+        rate: 0,
+        amount: deal.totalBalance,
+        advancePaid: deal.advanceAmount,
+        remaining: deal.remainingAmount,
+        balanceAfter: 0,
+        balanceInTon: deal.balanceInTon,
       }
     })
 
@@ -105,6 +149,7 @@ const ReportsPage = () => {
           moduleLabel: 'Loading & Unloading',
           name: entity.name,
           companyName: '',
+          customerName: '',
           transportName: '',
           loadingName: entity.name,
           vehicleNumber: entry.vehicleNumber,
@@ -117,6 +162,7 @@ const ReportsPage = () => {
           advancePaid: 0,
           remaining: 0,
           balanceAfter: entry.balanceAfter,
+          balanceInTon: 0,
         }
       })
     })
@@ -130,6 +176,7 @@ const ReportsPage = () => {
           moduleLabel: 'Transport',
           name: entity.name,
           companyName: '',
+          customerName: '',
           transportName: entity.name,
           loadingName: '',
           vehicleNumber: entry.vehicleNumber,
@@ -142,14 +189,15 @@ const ReportsPage = () => {
           advancePaid: 0,
           remaining: 0,
           balanceAfter: entry.balanceAfter,
+          balanceInTon: 0,
         }
       })
     })
 
-    return [...companyRows, ...loadingRows, ...transportRows].sort((a, b) => {
+    return [...companyRows, ...customerRows, ...loadingRows, ...transportRows].sort((a, b) => {
       return String(b.date).localeCompare(String(a.date))
     })
-  }, [companyDeals, jcbEntities, transportEntities])
+  }, [companyDeals, customerDeals, jcbEntities, transportEntities])
 
   const filteredRows = useMemo(() => {
     const normalizedSearchText = normalizeText(searchText)
@@ -163,6 +211,10 @@ const ReportsPage = () => {
       }
 
       if (companyFilter && row.companyName !== companyFilter) {
+        return false
+      }
+
+      if (customerFilter && row.customerName !== customerFilter) {
         return false
       }
 
@@ -187,6 +239,7 @@ const ReportsPage = () => {
         row.moduleLabel,
         row.name,
         row.companyName,
+        row.customerName,
         row.transportName,
         row.loadingName,
         row.vehicleNumber,
@@ -204,6 +257,7 @@ const ReportsPage = () => {
     endDate,
     moduleFilter,
     companyFilter,
+    customerFilter,
     transportFilter,
     loadingFilter,
     vehicleFilter,
@@ -228,6 +282,13 @@ const ReportsPage = () => {
       headerName: 'Name',
       flex: 1.1,
       minWidth: 170,
+    },
+    {
+      field: 'customerName',
+      headerName: 'Customer Name',
+      flex: 1,
+      minWidth: 170,
+      renderCell: ({ value }) => value || '-',
     },
     {
       field: 'vehicleNumber',
@@ -305,6 +366,15 @@ const ReportsPage = () => {
       headerAlign: 'right',
       renderCell: ({ value }) => formatMoneyCell(value),
     },
+    {
+      field: 'balanceInTon',
+      headerName: 'Balance In Ton',
+      flex: 0.9,
+      minWidth: 130,
+      align: 'right',
+      headerAlign: 'right',
+      renderCell: ({ value }) => formatWeightCell(value),
+    },
   ]
 
   const handleResetFilters = () => {
@@ -312,6 +382,7 @@ const ReportsPage = () => {
     setEndDate('')
     setModuleFilter('all')
     setCompanyFilter('')
+    setCustomerFilter('')
     setTransportFilter('')
     setLoadingFilter('')
     setVehicleFilter('')
@@ -399,7 +470,7 @@ const ReportsPage = () => {
 
           <TextField
             select
-            label="Company Name"
+            label="Industry Name"
             value={companyFilter}
             onChange={(event) => setCompanyFilter(event.target.value)}
             size="small"
@@ -407,6 +478,22 @@ const ReportsPage = () => {
           >
             <MenuItem value="">All</MenuItem>
             {companyOptions.map((option) => (
+              <MenuItem key={option} value={option}>
+                {option}
+              </MenuItem>
+            ))}
+          </TextField>
+
+          <TextField
+            select
+            label="Customer Name"
+            value={customerFilter}
+            onChange={(event) => setCustomerFilter(event.target.value)}
+            size="small"
+            fullWidth
+          >
+            <MenuItem value="">All</MenuItem>
+            {customerOptions.map((option) => (
               <MenuItem key={option} value={option}>
                 {option}
               </MenuItem>

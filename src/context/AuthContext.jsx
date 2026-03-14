@@ -4,9 +4,14 @@ import { AuthContext } from './authContextCore'
 const LOCAL_CREDENTIALS_KEY = 'trade-management-local-credentials'
 const LOCAL_SESSION_KEY = 'trade-management-local-session'
 
-const LOCAL_DEFAULT_CREDENTIALS = {
+const LEGACY_DEFAULT_CREDENTIALS = {
   username: 'admin',
   password: 'admin123',
+}
+
+const LOCAL_DEFAULT_CREDENTIALS = {
+  username: 'twaritaenterprises81@gmail.com',
+  password: 'Twarita$5609',
 }
 
 const getDesktopAPI = () => {
@@ -27,10 +32,25 @@ const ensureLocalCredentials = () => {
     if (existing) {
       const parsed = JSON.parse(existing)
       if (parsed?.username && parsed?.password) {
-        return {
+        const parsedCredentials = {
           username: String(parsed.username),
           password: String(parsed.password),
         }
+
+        const isLegacyDefaultCredentials =
+          parsedCredentials.username === LEGACY_DEFAULT_CREDENTIALS.username &&
+          parsedCredentials.password === LEGACY_DEFAULT_CREDENTIALS.password
+
+        if (isLegacyDefaultCredentials) {
+          window.localStorage.setItem(
+            LOCAL_CREDENTIALS_KEY,
+            JSON.stringify(LOCAL_DEFAULT_CREDENTIALS),
+          )
+
+          return LOCAL_DEFAULT_CREDENTIALS
+        }
+
+        return parsedCredentials
       }
     }
   } catch {

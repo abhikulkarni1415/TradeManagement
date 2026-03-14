@@ -84,6 +84,42 @@ const normalizeCompanyDeal = (deal) => {
   }
 }
 
+const calculateCustomerRemainingAmount = (totalBalance, advanceAmount) => {
+  return toNumber(totalBalance) - toNumber(advanceAmount)
+}
+
+const calculateCustomerBalanceInTon = (weightInTon, totalBalance, remainingAmount) => {
+  const normalizedWeightInTon = toNumber(weightInTon)
+  const normalizedTotalBalance = toNumber(totalBalance)
+  const normalizedRemainingAmount = toNumber(remainingAmount)
+
+  if (normalizedWeightInTon <= 0 || normalizedTotalBalance <= 0) {
+    return 0
+  }
+
+  return (normalizedRemainingAmount / normalizedTotalBalance) * normalizedWeightInTon
+}
+
+const normalizeCustomerDeal = (deal) => {
+  const weightInTon = toNumber(deal.weightInTon)
+  const totalBalance = toNumber(deal.totalBalance)
+  const advanceAmount = toNumber(deal.advanceAmount)
+  const remainingAmount = calculateCustomerRemainingAmount(totalBalance, advanceAmount)
+  const balanceInTon = calculateCustomerBalanceInTon(weightInTon, totalBalance, remainingAmount)
+
+  return {
+    id: deal.id ?? createId(),
+    date: deal.date,
+    customerName: deal.customerName?.trim() ?? '',
+    vehicleNumber: deal.vehicleNumber?.trim() ?? '',
+    weightInTon,
+    totalBalance,
+    advanceAmount,
+    remainingAmount,
+    balanceInTon,
+  }
+}
+
 const normalizeEntity = (entity, entityType = 'jcb') => {
   const initialBalance = toNumber(entity.initialBalance)
   const normalizedEntries = (entity.entries ?? []).map((entry) =>
@@ -103,6 +139,7 @@ const normalizeEntity = (entity, entityType = 'jcb') => {
 const normalizeState = (rawState) => {
   const fallbackState = {
     companyDeals: [],
+    customerDeals: [],
     jcbEntities: [],
     transportEntities: [],
   }
@@ -114,6 +151,9 @@ const normalizeState = (rawState) => {
   return {
     companyDeals: Array.isArray(rawState.companyDeals)
       ? rawState.companyDeals.map(normalizeCompanyDeal)
+      : [],
+    customerDeals: Array.isArray(rawState.customerDeals)
+      ? rawState.customerDeals.map(normalizeCustomerDeal)
       : [],
     jcbEntities: Array.isArray(rawState.jcbEntities)
       ? rawState.jcbEntities.map((entity) => normalizeEntity(entity, 'jcb'))
@@ -213,6 +253,7 @@ export const TradeProvider = ({ children }) => {
 
     const nextPersistedState = {
       companyDeals: state.companyDeals,
+      customerDeals: state.customerDeals,
       jcbEntities: state.jcbEntities,
       transportEntities: state.transportEntities,
     }
@@ -263,6 +304,36 @@ export const TradeProvider = ({ children }) => {
       return {
         ...previousState,
         companyDeals: previousState.companyDeals.filter((deal) => deal.id !== dealId),
+      }
+    })
+  }
+
+  const addCustomerDeal = (deal) => {
+    setState((previousState) => {
+      return {
+        ...previousState,
+        customerDeals: [normalizeCustomerDeal(deal), ...previousState.customerDeals],
+      }
+    })
+  }
+
+  const updateCustomerDeal = (dealId, updatedDeal) => {
+    setState((previousState) => {
+      return {
+        ...previousState,
+        customerDeals: previousState.customerDeals.map((deal) => {
+          if (deal.id !== dealId) return deal
+          return normalizeCustomerDeal({ ...updatedDeal, id: dealId })
+        }),
+      }
+    })
+  }
+
+  const deleteCustomerDeal = (dealId) => {
+    setState((previousState) => {
+      return {
+        ...previousState,
+        customerDeals: previousState.customerDeals.filter((deal) => deal.id !== dealId),
       }
     })
   }
@@ -354,6 +425,12 @@ export const TradeProvider = ({ children }) => {
     }, 0)
   }, [state.companyDeals])
 
+  const customerOutstandingBalance = useMemo(() => {
+    return state.customerDeals.reduce((sum, deal) => {
+      return sum + toNumber(deal.remainingAmount)
+    }, 0)
+  }, [state.customerDeals])
+
   const loadingUnloadingOutstandingBalance = useMemo(() => {
     return state.jcbEntities.reduce((sum, entity) => {
       return sum + toNumber(entity.currentBalance)
@@ -369,14 +446,20 @@ export const TradeProvider = ({ children }) => {
   const totalOutstandingBalance = useMemo(() => {
     return (
       companyOutstandingBalance +
+      customerOutstandingBalance +
       loadingUnloadingOutstandingBalance +
       transportOutstandingBalance
     )
   }, [
     companyOutstandingBalance,
+    customerOutstandingBalance,
     loadingUnloadingOutstandingBalance,
     transportOutstandingBalance,
   ])
+
+  const totalCustomerEntries = useMemo(() => {
+    return state.customerDeals.length
+  }, [state.customerDeals])
 
   const totalTrips = useMemo(() => {
     return state.transportEntities.reduce((sum, entity) => {
@@ -392,26 +475,33 @@ export const TradeProvider = ({ children }) => {
 
   const totalWorkEntries = useMemo(() => {
     return (
+      state.customerDeals.length +
       totalLoadingUnloadingEntries +
       state.transportEntities.reduce((sum, entity) => sum + entity.entries.length, 0)
     )
-  }, [totalLoadingUnloadingEntries, state.transportEntities])
+  }, [state.customerDeals.length, totalLoadingUnloadingEntries, state.transportEntities])
 
   const contextValue = {
     companyDeals: state.companyDeals,
+    customerDeals: state.customerDeals,
     jcbEntities: state.jcbEntities,
     transportEntities: state.transportEntities,
     addCompanyDeal,
     updateCompanyDeal,
     deleteCompanyDeal,
+    addCustomerDeal,
+    updateCustomerDeal,
+    deleteCustomerDeal,
     addEntity,
     deleteEntity,
     addEntityEntry,
     deleteEntityEntry,
     companyOutstandingBalance,
+    customerOutstandingBalance,
     loadingUnloadingOutstandingBalance,
     transportOutstandingBalance,
     totalOutstandingBalance,
+    totalCustomerEntries,
     totalTrips,
     totalLoadingUnloadingEntries,
     totalWorkEntries,

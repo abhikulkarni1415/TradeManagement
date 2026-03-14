@@ -1,7 +1,7 @@
 {
   "name": "trade-management-dashboard",
   "private": true,
-  "version": "0.0.0",
+  "version": "0.0.1",
   "description": "Desktop trade management app for company, JCB, and transport workflows.",
   "author": "Twarita Enterprises",
   "main": "electron/main.cjs",
@@ -60,12 +60,16 @@
       "main": "electron/main.cjs"
     },
     "win": {
+      "icon": "electron/assets/app-icon.ico",
       "signAndEditExecutable": false,
       "target": [
         "nsis"
       ]
     },
     "nsis": {
+      "installerIcon": "electron/assets/app-icon.ico",
+      "uninstallerIcon": "electron/assets/app-icon.ico",
+      "installerHeaderIcon": "electron/assets/app-icon.ico",
       "oneClick": false,
       "allowElevation": true,
       "allowToChangeInstallationDirectory": true,

@@ -6,6 +6,7 @@ import './index.css'
 import App from './App.jsx'
 import { AuthProvider } from './context/AuthContext'
 import { TradeProvider } from './context/TradeContext'
+import { ToastProvider } from './context/ToastContext'
 import { appTheme } from './theme'
 
 const AppRouter = typeof window !== 'undefined' && window.desktopAPI ? HashRouter : BrowserRouter
@@ -16,9 +17,11 @@ createRoot(document.getElementById('root')).render(
       <CssBaseline />
       <AuthProvider>
         <TradeProvider>
-          <AppRouter>
-            <App />
-          </AppRouter>
+          <ToastProvider>
+            <AppRouter>
+              <App />
+            </AppRouter>
+          </ToastProvider>
         </TradeProvider>
       </AuthProvider>
     </ThemeProvider>

@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import AppLayout from './components/layout/AppLayout'
 import { useAuth } from './context/authContextCore'
 import CompanyPage from './pages/CompanyPage'
+import CustomerPage from './pages/CustomerPage'
 import DashboardPage from './pages/DashboardPage'
 import JcbPage from './pages/JcbPage'
 import LoginPage from './pages/LoginPage'
@@ -39,6 +40,7 @@ const App = () => {
       />
       <Route path="/dashboard" element={renderProtectedPage(<DashboardPage />)} />
       <Route path="/company" element={renderProtectedPage(<CompanyPage />)} />
+      <Route path="/customer/*" element={renderProtectedPage(<CustomerPage />)} />
       <Route path={loadingUnloadingPath} element={renderProtectedPage(<JcbPage />)} />
       <Route path="/jcb" element={<Navigate replace to={loadingUnloadingPath} />} />
       <Route path="/transport" element={renderProtectedPage(<TransportPage />)} />

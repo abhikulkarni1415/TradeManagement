@@ -31,6 +31,20 @@ const mapCompanyDealToWorksheetRow = (deal) => {
   }
 }
 
+const mapCustomerDealToWorksheetRow = (deal) => {
+  return {
+    Date: deal.date,
+    'Customer Name': deal.customerName,
+    'Vehicle Number': deal.vehicleNumber ?? '',
+    'Weight In Ton': toNumber(deal.weightInTon),
+    'Price Per Ton': toNumber(deal.pricePerTon),
+    'Total Balance': toNumber(deal.totalBalance),
+    'Advance Amount': toNumber(deal.advanceAmount),
+    'Remaining Amount': toNumber(deal.remainingAmount),
+    'Balance In Ton': toNumber(deal.balanceInTon),
+  }
+}
+
 const mapEntityEntryToWorksheetRow = (entry, { entityType, entityLabel }) => {
   const row = {
     Date: entry.date,
@@ -58,6 +72,7 @@ const mapFilteredReportToWorksheetRow = (row) => {
     Module: row.moduleLabel,
     Name: row.name,
     'Company Name': row.companyName ?? '',
+    'Customer Name': row.customerName ?? '',
     'Transport Name': row.transportName ?? '',
     'Loading & Unloading Name': row.loadingName ?? '',
     'Vehicle Number': row.vehicleNumber ?? '',
@@ -69,6 +84,7 @@ const mapFilteredReportToWorksheetRow = (row) => {
     'Advance Paid': toNumber(row.advancePaid),
     Remaining: toNumber(row.remaining),
     'Updated Balance': toNumber(row.balanceAfter),
+    'Balance In Ton': toNumber(row.balanceInTon),
   }
 }
 
@@ -77,6 +93,13 @@ export const buildCompanyDealsExcelBuffer = (deals) => {
 
   const worksheetRows = deals.map(mapCompanyDealToWorksheetRow)
   return createWorkbookArrayBufferFromRows(worksheetRows, 'Company Deals')
+}
+
+export const buildCustomerDealsExcelBuffer = (deals) => {
+  if (!Array.isArray(deals) || deals.length === 0) return null
+
+  const worksheetRows = deals.map(mapCustomerDealToWorksheetRow)
+  return createWorkbookArrayBufferFromRows(worksheetRows, 'Customer Deals')
 }
 
 export const buildEntityEntriesExcelBuffer = (
@@ -112,6 +135,15 @@ export const exportCompanyDealsToExcel = (deals, fileName = 'company-deals.xlsx'
   if (worksheetRows.length === 0) return
 
   createWorkbookFromRows(worksheetRows, 'Company Deals', fileName)
+}
+
+export const exportCustomerDealsToExcel = (deals, fileName = 'customer-deals.xlsx') => {
+  const worksheetRows = Array.isArray(deals)
+    ? deals.map(mapCustomerDealToWorksheetRow)
+    : []
+  if (worksheetRows.length === 0) return
+
+  createWorkbookFromRows(worksheetRows, 'Customer Deals', fileName)
 }
 
 export const exportEntityEntriesToExcel = (

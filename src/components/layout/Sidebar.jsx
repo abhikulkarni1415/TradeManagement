@@ -10,8 +10,8 @@ import {
   ListItemText,
   Typography,
 } from '@mui/material'
-import { Building2, CloudUpload, Filter, LayoutDashboard, Truck, Wrench } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { Building2, CloudUpload, Filter, LayoutDashboard, Truck, Users, Wrench } from 'lucide-react'
+import { useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { useTrade } from '../../context/tradeContextCore'
 import { exportTradeDataToDrive } from '../../utils/driveExport'
@@ -26,6 +26,11 @@ const navigationItems = [
     label: 'Industry',
     path: '/company',
     icon: Building2,
+  },
+  {
+    label: 'Customer',
+    path: '/customer',
+    icon: Users,
   },
   {
     label: 'Loading & Unloading',
@@ -57,27 +62,21 @@ const Sidebar = ({ drawerWidth = 220 }) => {
   const navigate = useNavigate()
   const {
     companyDeals,
+    customerDeals,
     jcbEntities,
     transportEntities,
   } = useTrade()
   const [isExportingToDrive, setIsExportingToDrive] = useState(false)
 
-  const hasExportableData = useMemo(() => {
-    const hasCompanyDeals = companyDeals.length > 0
-    const hasLoadingEntries = jcbEntities.some((entity) => entity.entries.length > 0)
-    const hasTransportEntries = transportEntities.some((entity) => entity.entries.length > 0)
-
-    return hasCompanyDeals || hasLoadingEntries || hasTransportEntries
-  }, [companyDeals, jcbEntities, transportEntities])
-
   const handleExportToDrive = async () => {
-    if (isExportingToDrive || !hasExportableData) return
+    if (isExportingToDrive) return
 
     setIsExportingToDrive(true)
 
     try {
       const result = await exportTradeDataToDrive({
         companyDeals,
+        customerDeals,
         jcbEntities,
         transportEntities,
       })
@@ -192,12 +191,11 @@ const Sidebar = ({ drawerWidth = 220 }) => {
           <Divider sx={{ borderColor: 'rgba(255,255,255,0.2)', mb: 1 }} />
           <ListItemButton
             onClick={handleExportToDrive}
-            disabled={!hasExportableData || isExportingToDrive}
+            disabled={isExportingToDrive}
             sx={{
               borderRadius: 1.5,
               py: 0.8,
               color: 'inherit',
-              opacity: !hasExportableData && !isExportingToDrive ? 0.6 : 1,
               '&:hover': {
                 backgroundColor: 'rgba(255,255,255,0.1)',
               },

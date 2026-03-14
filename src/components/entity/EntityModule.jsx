@@ -2,6 +2,7 @@ import { Box, Button, Stack } from '@mui/material'
 import { Download } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useTrade } from '../../context/tradeContextCore'
+import { useToast } from '../../context/ToastContext'
 import { isWithinDateRange } from '../../hooks/useTradeCalculations'
 import { exportEntityEntriesToExcel } from '../../utils/excelExport'
 import FilterBar from '../common/FilterBar'
@@ -19,6 +20,7 @@ const EntityModule = ({ entityType, entityLabel }) => {
     addEntityEntry,
     deleteEntityEntry,
   } = useTrade()
+  const { showSuccess } = useToast()
 
   const entities = entityType === 'jcb' ? jcbEntities : transportEntities
 
@@ -64,6 +66,7 @@ const EntityModule = ({ entityType, entityLabel }) => {
 
   const handleAddEntity = (entityData) => {
     addEntity(entityType, entityData)
+    showSuccess('Data Saved Successfully')
   }
 
   const handleDeleteEntity = (entityId) => {
@@ -77,6 +80,7 @@ const EntityModule = ({ entityType, entityLabel }) => {
 
   const handleAddEntry = (entityId, entryData) => {
     addEntityEntry(entityType, entityId, entryData)
+    showSuccess('Data Saved Successfully')
   }
 
   const handleDeleteEntry = (entityId, entryId) => {

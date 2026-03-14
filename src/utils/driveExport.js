@@ -1,19 +1,28 @@
 import dayjs from 'dayjs'
 import {
   buildCompanyDealsExcelBuffer,
+  buildCustomerDealsExcelBuffer,
   buildEntityEntriesExcelBuffer,
 } from './excelExport'
 import {
   GOOGLE_CLIENT_ID,
+  GOOGLE_DRIVE_SCOPE,
 } from './driveConfig'
 
 const DRIVE_FOLDER_MIME_TYPE = 'application/vnd.google-apps.folder'
 const EXCEL_MIME_TYPE = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
-const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file'
 
 let tokenClient = null
 
+const isDesktopDriveExportAvailable = () => {
+  return typeof window !== 'undefined' && Boolean(window.desktopAPI?.exportToDrive)
+}
+
 const initializeTokenClient = () => {
+  if (!GOOGLE_CLIENT_ID) {
+    throw new Error('Google Drive client ID is missing. Update electron/drive-config.json.')
+  }
+
   if (!window.google || !window.google.accounts || !window.google.accounts.oauth2) {
     throw new Error(
       'Google Sign-In library not loaded. Ensure index.html includes: https://accounts.google.com/gsi/client',
@@ -23,7 +32,7 @@ const initializeTokenClient = () => {
   if (!tokenClient) {
     tokenClient = window.google.accounts.oauth2.initTokenClient({
       client_id: GOOGLE_CLIENT_ID,
-      scope: DRIVE_SCOPE,
+      scope: GOOGLE_DRIVE_SCOPE,
       prompt: 'consent',
     })
   }
@@ -112,6 +121,10 @@ const uploadExcelFileToDrive = async ({ folderId, fileName, workbookBuffer, acce
   return response.json()
 }
 
+const serializeWorkbookBuffer = (workbookBuffer) => {
+  return Array.from(new Uint8Array(workbookBuffer))
+}
+
 const flattenEntityEntries = (entities) => {
   return entities.flatMap((entity) => {
     return entity.entries.map((entry) => {
@@ -137,16 +150,15 @@ const flattenEntityEntries = (entities) => {
   })
 }
 
-export const exportTradeDataToDrive = async ({
+const buildDriveExportFiles = ({
   companyDeals,
+  customerDeals,
   jcbEntities,
   transportEntities,
+  exportDate,
 }) => {
-  // Request access token via Google sign-in popup
-  const accessToken = await requestAccessToken()
-
-  const exportDate = dayjs().format('YYYY-MM-DD')
   const companyWorkbookBuffer = buildCompanyDealsExcelBuffer(companyDeals)
+  const customerWorkbookBuffer = buildCustomerDealsExcelBuffer(customerDeals)
 
   const loadingEntries = flattenEntityEntries(jcbEntities)
   const loadingWorkbookBuffer = buildEntityEntriesExcelBuffer(loadingEntries, {
@@ -160,10 +172,14 @@ export const exportTradeDataToDrive = async ({
     entityLabel: 'Transport',
   })
 
-  const exportableFiles = [
+  return [
     {
       fileName: `company-data-${exportDate}.xlsx`,
       workbookBuffer: companyWorkbookBuffer,
+    },
+    {
+      fileName: `customer-data-${exportDate}.xlsx`,
+      workbookBuffer: customerWorkbookBuffer,
     },
     {
       fileName: `loading-unloading-data-${exportDate}.xlsx`,
@@ -174,12 +190,42 @@ export const exportTradeDataToDrive = async ({
       workbookBuffer: transportWorkbookBuffer,
     },
   ].filter((file) => Boolean(file.workbookBuffer))
+}
+
+export const exportTradeDataToDrive = async ({
+  companyDeals,
+  customerDeals = [],
+  jcbEntities,
+  transportEntities,
+}) => {
+  const exportDate = dayjs().format('YYYY-MM-DD')
+  const exportableFiles = buildDriveExportFiles({
+    companyDeals,
+    customerDeals,
+    jcbEntities,
+    transportEntities,
+    exportDate,
+  })
 
   if (exportableFiles.length === 0) {
     throw new Error('No entries found to export.')
   }
 
   const folderName = `Trade Export ${exportDate}`
+
+  if (isDesktopDriveExportAvailable()) {
+    return window.desktopAPI.exportToDrive({
+      folderName,
+      files: exportableFiles.map((file) => {
+        return {
+          fileName: file.fileName,
+          bytes: serializeWorkbookBuffer(file.workbookBuffer),
+        }
+      }),
+    })
+  }
+
+  const accessToken = await requestAccessToken()
   const createdFolder = await createDriveFolder(folderName, accessToken)
 
   const uploadedFiles = await Promise.all(

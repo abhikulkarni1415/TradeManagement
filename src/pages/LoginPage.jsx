@@ -92,10 +92,6 @@ const LoginPage = () => {
             {isSubmitting ? 'Signing in...' : 'Login'}
           </Button>
 
-          <Alert severity="info" sx={{ mt: 0.8 }}>
-            Default login: <strong>admin</strong> / <strong>admin123</strong>
-          </Alert>
-
           {isDesktop && dataPaths?.baseDir ? (
             <Typography variant="caption" color="text.secondary">
               App data folder: {dataPaths.baseDir}

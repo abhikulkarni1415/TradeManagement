@@ -5,11 +5,13 @@ import FilterBar from '../components/common/FilterBar'
 import CompanyDealForm from '../components/company/CompanyDealForm'
 import CompanyDealsTable from '../components/company/CompanyDealsTable'
 import { useTrade } from '../context/tradeContextCore'
+import { useToast } from '../context/ToastContext'
 import { isWithinDateRange } from '../hooks/useTradeCalculations'
 import { exportCompanyDealsToExcel } from '../utils/excelExport'
 
 const CompanyPage = () => {
   const { companyDeals, addCompanyDeal, updateCompanyDeal, deleteCompanyDeal } = useTrade()
+  const { showSuccess } = useToast()
 
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
@@ -34,10 +36,10 @@ const CompanyPage = () => {
     if (editingDeal) {
       updateCompanyDeal(editingDeal.id, dealData)
       setEditingDeal(null)
-      return
+    } else {
+      addCompanyDeal(dealData)
     }
-
-    addCompanyDeal(dealData)
+    showSuccess('Data Saved Successfully')
   }
 
   const handleDeleteDeal = (dealId) => {

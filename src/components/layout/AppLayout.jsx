@@ -8,6 +8,7 @@ import Sidebar from './Sidebar'
 const titleMap = {
   '/dashboard': 'Dashboard',
   '/company': 'Industry Deals',
+  '/customer': 'Customer Deals',
   '/loading-unloading': 'Loading & Unloading Deals',
   '/transport': 'Transport Deals',
   '/reports': 'Filtered Reports',
@@ -15,6 +16,7 @@ const titleMap = {
 
 const resolveTitle = (pathname) => {
   if (pathname.startsWith('/company')) return titleMap['/company']
+  if (pathname.startsWith('/customer')) return titleMap['/customer']
   if (pathname.startsWith('/loading-unloading')) return titleMap['/loading-unloading']
   if (pathname.startsWith('/jcb')) return titleMap['/loading-unloading']
   if (pathname.startsWith('/transport')) return titleMap['/transport']
