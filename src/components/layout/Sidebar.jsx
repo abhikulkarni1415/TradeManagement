@@ -23,7 +23,7 @@ const navigationItems = [
     icon: LayoutDashboard,
   },
   {
-    label: 'Company',
+    label: 'Industry',
     path: '/company',
     icon: Building2,
   },

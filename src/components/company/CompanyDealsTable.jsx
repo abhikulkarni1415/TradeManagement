@@ -13,7 +13,7 @@ const CompanyDealsTable = ({ rows, onEdit, onDelete }) => {
     },
     {
       field: 'companyName',
-      headerName: 'Company Name',
+      headerName: 'Industry Name',
       flex: 1.2,
       minWidth: 160,
     },
@@ -31,7 +31,7 @@ const CompanyDealsTable = ({ rows, onEdit, onDelete }) => {
     },
     {
       field: 'unloadingWeight',
-      headerName: 'Unloading Weight',
+      headerName: 'Loading Weight',
       flex: 0.8,
       minWidth: 130,
       align: 'right',
@@ -104,7 +104,7 @@ const CompanyDealsTable = ({ rows, onEdit, onDelete }) => {
   return (
     <Paper sx={{ p: 2.2 }}>
       <Typography variant="subtitle1" sx={{ mb: 1.2, fontWeight: 700 }}>
-        Company Deals
+        Industry Deals
       </Typography>
 
       <Box sx={{ height: 460, width: '100%', overflowX: 'auto' }}>

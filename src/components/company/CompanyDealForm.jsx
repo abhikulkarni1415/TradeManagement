@@ -57,7 +57,7 @@ const CompanyDealForm = ({ editingDeal, onSubmit, onCancelEdit }) => {
     }
 
     if (!formValues.companyName.trim()) {
-      nextErrors.companyName = 'Company name is required'
+      nextErrors.companyName = 'Industry name is required'
     }
 
     if (!formValues.vehicleNumber.trim()) {
@@ -69,7 +69,7 @@ const CompanyDealForm = ({ editingDeal, onSubmit, onCancelEdit }) => {
     }
 
     if (weightValue <= 0) {
-      nextErrors.unloadingWeight = 'Unloading weight must be greater than 0'
+      nextErrors.unloadingWeight = 'Loading weight must be greater than 0'
     }
 
     if (rateValue <= 0) {
@@ -124,7 +124,7 @@ const CompanyDealForm = ({ editingDeal, onSubmit, onCancelEdit }) => {
     <Paper component="form" onSubmit={handleSubmit} sx={{ p: 2.2 }}>
       <Stack spacing={2}>
         <Typography variant="subtitle1" sx={{ fontWeight: 700 }}>
-          {editingDeal ? 'Edit Company Deal' : 'Add Company Deal'}
+          {editingDeal ? 'Edit Industry Deal' : 'Add Industry Deal'}
         </Typography>
 
         <Stack
@@ -151,7 +151,7 @@ const CompanyDealForm = ({ editingDeal, onSubmit, onCancelEdit }) => {
           />
 
           <TextField
-            label="Company Name"
+            label="Industry Name"
             name="companyName"
             value={formValues.companyName}
             onChange={handleChange}
@@ -161,7 +161,7 @@ const CompanyDealForm = ({ editingDeal, onSubmit, onCancelEdit }) => {
           />
 
           <TextField
-            label="Unloading Weight"
+            label="Loading Weight"
             name="unloadingWeight"
             type="number"
             value={formValues.unloadingWeight}

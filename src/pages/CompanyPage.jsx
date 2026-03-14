@@ -41,7 +41,7 @@ const CompanyPage = () => {
   }
 
   const handleDeleteDeal = (dealId) => {
-    const shouldDelete = window.confirm('Delete this company deal?')
+    const shouldDelete = window.confirm('Delete this industry deal?')
     if (!shouldDelete) return
 
     deleteCompanyDeal(dealId)
@@ -72,7 +72,7 @@ const CompanyPage = () => {
         startDate={startDate}
         endDate={endDate}
         entityName={companyName}
-        entityLabel="Company Name"
+        entityLabel="Industry Name"
         entityOptions={companyOptions}
         onStartDateChange={setStartDate}
         onEndDateChange={setEndDate}

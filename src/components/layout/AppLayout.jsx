@@ -7,7 +7,7 @@ import Sidebar from './Sidebar'
 
 const titleMap = {
   '/dashboard': 'Dashboard',
-  '/company': 'Company Deals',
+  '/company': 'Industry Deals',
   '/loading-unloading': 'Loading & Unloading Deals',
   '/transport': 'Transport Deals',
   '/reports': 'Filtered Reports',
